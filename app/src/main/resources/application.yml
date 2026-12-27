@@ -1,0 +1,121 @@
+spring:
+  kafka:
+    bootstrap-servers: ${PROFILE_KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    properties:
+      ssl.protocol: TLSv1.3
+      ssl.enabled.protocols: TLSv1.3
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        isolation.level: read_committed
+        allow.auto.create.topics: false
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  application:
+    name: obs-user-profile-service
+  datasource:
+    url: ${PROFILE_DB_URL}
+    username: ${PROFILE_DB_USERNAME}
+    password: ${PROFILE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+  flyway:
+    schemas: user_profile
+    default-schema: user_profile
+  grpc:
+    server:
+      port: ${PROFILE_GRPC_PORT:9093}
+      max-inbound-message-size: 64KB
+      reflection:
+        enabled: false
+      ssl:
+        enabled: true
+        bundle: grpc-server
+        client-auth: REQUIRE
+    client:
+      channels:
+        anti-fraud:
+          address: ${PROFILE_ANTI_FRAUD_ADDRESS:obs-anti-fraud-service:9096}
+          ssl:
+            enabled: true
+            bundle: grpc-client
+        auth:
+          address: ${PROFILE_AUTH_ADDRESS:obs-auth-service:9090}
+          ssl:
+            enabled: true
+            bundle: grpc-client
+  ssl:
+    bundle:
+      pem:
+        grpc-server:
+          options:
+            enabled-protocols: TLSv1.3
+          keystore:
+            certificate: ${PROFILE_TLS_CERTIFICATE}
+            private-key: ${PROFILE_TLS_PRIVATE_KEY}
+          truststore:
+            certificate: ${PROFILE_TLS_CA}
+        grpc-client:
+          options:
+            enabled-protocols: TLSv1.3
+          keystore:
+            certificate: ${PROFILE_TLS_CERTIFICATE}
+            private-key: ${PROFILE_TLS_PRIVATE_KEY}
+          truststore:
+            certificate: ${PROFILE_TLS_CA}
+server:
+  port: ${PROFILE_HTTP_PORT:8083}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+profile:
+  http:
+    enabled: ${PROFILE_HTTP_ENABLED:false}
+  risk-events:
+    # Outbox delivery of contact changes to anti-fraud, at least once.
+    dispatch-enabled: ${PROFILE_RISK_EVENTS_DISPATCH_ENABLED:true}
+    dispatch-interval: ${PROFILE_RISK_EVENTS_DISPATCH_INTERVAL:2s}
+  grpc:
+    creators: ${PROFILE_CREATORS:}
+    readers: ${PROFILE_READERS:}
+    editors: ${PROFILE_EDITORS:}
+    settings-readers: ${PROFILE_SETTINGS_READERS:}
+    settings-editors: ${PROFILE_SETTINGS_EDITORS:}
+
+obs:
+  audit:
+    schema: user_profile
+    relay-enabled: ${PROFILE_AUDIT_RELAY_ENABLED:true}
+    poll-interval-ms: ${PROFILE_AUDIT_POLL_DELAY_MS:1000}
+    batch-size: ${PROFILE_AUDIT_BATCH_SIZE:100}
+  messaging:
+    enabled: ${PROFILE_ONBOARDING_KAFKA_ENABLED:false}
+    service: profile
+    schema: user_profile
+    keys:
+      profile: ${PROFILE_ONBOARDING_KEY:}
+profile-onboarding:
+  # Trusted onboarding producer is mapped to an explicit, existing workload allowlist entry.
+  caller: ${PROFILE_ONBOARDING_CALLER:}

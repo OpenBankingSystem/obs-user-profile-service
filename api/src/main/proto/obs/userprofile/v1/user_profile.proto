@@ -1,0 +1,118 @@
+syntax = "proto3";
+package obs.userprofile.v1;
+option java_package = "ua.obs.userprofile.api.v1";
+option java_multiple_files = true;
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// Privileged internal API. Only trusted administration/onboarding workloads may
+// invoke this API after authorizing the human operation. Never expose to browsers.
+service UserProfileService {
+  rpc CreateUser(CreateUserRequest) returns (UserProfile);
+  rpc GetUser(GetUserRequest) returns (UserProfile);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (UserProfile);
+  // Legacy privileged response contains full personal data; caller must also be a reader.
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UserProfile);
+  rpc GetSettings(GetUserRequest) returns (UserSettingsView);
+  rpc PatchSettings(UpdateSettingsRequest) returns (UserSettingsView);
+}
+message PersonalData {
+  string first_name = 1;
+  string last_name = 2;
+  string middle_name = 3;
+  string email = 4;
+  string phone_num = 5;
+  string gender = 6;
+  string birth_date = 7;
+  string birth_place_city = 8;
+  string birth_place_country = 9;
+  string country_code = 10;
+  string region = 11;
+  string city = 12;
+  string address = 13;
+  string postal_code = 14;
+  string tin = 15;
+  string foreign_tax_id = 16;
+  string passport_type = 17;
+  string passport_series = 18;
+  string passport_num = 19;
+  string passport_issued_by = 20;
+  string passport_issued_date = 21;
+  string id_card_number = 22;
+  string id_card_issued_by = 23;
+  string citizenship_country = 24;
+  string profile_photo_file_id = 25;
+  bool is_us_person = 26;
+}
+message UserSettings {
+  string language = 1;
+  string theme = 2;
+  string time_zone = 3;
+  // JSON object; presentation preferences only, capped at 16 KiB.
+  string table_settings_json = 4;
+  string last_company_id = 5;
+  string preferred_currency = 6;
+}
+message UserProfile {
+  string user_id = 1;
+  PersonalData personal = 2;
+  UserSettings settings = 3;
+  // Generated fields. Not editable independently of original names.
+  string first_name_latin = 4;
+  string last_name_latin = 5;
+  string middle_name_latin = 6;
+  int64 version = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+// Safe settings-only projection; contains no personal contact or document data.
+message UserSettingsView {
+  string user_id = 1;
+  UserSettings settings = 2;
+  int64 version = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+message CreateUserRequest {
+  string idempotency_key = 1;
+  // Existing UUID v7 issued by Auth; service verifies identity before insertion.
+  string user_id = 2;
+  PersonalData personal = 3;
+  // Omit to use configured defaults; present settings must be complete.
+  UserSettings settings = 4;
+}
+message GetUserRequest { string user_id = 1; }
+message UpdateUserRequest {
+  string idempotency_key = 1;
+  string user_id = 2;
+  int64 expected_version = 3;
+  PersonalData personal = 4;
+  // Required, snake_case PersonalData paths. Empty string clears optional field.
+  google.protobuf.FieldMask update_mask = 5;
+}
+message UpdateSettingsRequest {
+  string idempotency_key = 1;
+  string user_id = 2;
+  int64 expected_version = 3;
+  UserSettings settings = 4;
+  google.protobuf.FieldMask update_mask = 5;
+}
+
+// Administrative reader projection excludes identity documents and settings.
+message ListUsersRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  // Case-insensitive literal substring over names, email and phone; max 100 chars.
+  string search = 3;
+}
+message ListUsersResponse { repeated UserSummary users = 1; string next_page_token = 2; }
+message UserSummary {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string middle_name = 4;
+  string email = 5;
+  string phone_num = 6;
+  int64 version = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
