@@ -1,6 +1,6 @@
 # OBS User Profile Service
 
-Персональний профіль і налаштування клієнта OBS. Java 25, Spring Boot 4.0.8, Spring gRPC 1.0.3, PostgreSQL 18.
+Персональний профіль і налаштування клієнта OBS. Java 25, Spring Boot 4.0.11, Spring gRPC 1.0.3, PostgreSQL 18.
 
 Реалізовані внутрішні gRPC `CreateUser`, `GetUser`, `ListUsers`, `UpdateUser`, `UpdateSettings`, `GetSettings`, `PatchSettings`, зберігання у власній схемі `user_profile`, Flyway, транслітерація ПІБ, перевірка даних, idempotency, контроль версії та транзакційний аудит змін. Додавання профілю перевіряє існування й стан `userId` у Auth через gRPC. Auth залишається власником цього ID, логінів і сесій.
 
@@ -39,7 +39,7 @@ bash scripts/verify.sh
 ## Запуск
 
 ```bash
-java -jar app/target/obs-user-profile-app-0.1.0-SNAPSHOT.jar
+SPRING_PROFILES_ACTIVE=dev java -jar app/target/obs-user-profile-app-0.1.0-SNAPSHOT.jar
 ```
 
 Налаштування:

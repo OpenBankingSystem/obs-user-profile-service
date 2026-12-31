@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # New vulnerabilities are published for code that has not changed.
+  schedule:
+    - cron: "37 3 * * 1"
 permissions:
   contents: read
 concurrency:
@@ -13,5 +16,6 @@ jobs:
   verify:
     uses: OpenBankingSystem/obs-infrastructure/.github/workflows/service.yml@main
     with:
-      siblings: "obs-tls obs-audit-service obs-messaging-contract obs-messaging obs-anti-fraud-service obs-auth-service"
+      repository: obs-user-profile-service
+      infrastructure: main
       image: true
